@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Пятерочка: Пробуждение</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== АУДИО (фоновые треки, синтез через Web Audio — файлы не нужны) ===== -->
+<!-- Ничего не подключаем, музыка генерируется в JS -->
+
+<!-- ===== ГЛАВНОЕ МЕНЮ ===== -->
+<div id="main-menu" class="screen show">
+  <h1 class="game-title">ПЯТЕРОЧКА</h1>
+  <p class="game-sub">ПРОБУЖДЕНИЕ</p>
+  <div class="menu-buttons">
+    <button class="menu-btn primary" onclick="window.startGame()">▶ ИГРАТЬ</button>
+    <button class="menu-btn" onclick="window.continueGame()">📂 ПРОДОЛЖИТЬ</button>
+    <button class="menu-btn" onclick="showScreen('settings-screen')">⚙ НАСТРОЙКИ</button>
+    <button class="menu-btn" onclick="showScreen('controls-screen')">🎮 УПРАВЛЕНИЕ</button>
+  </div>
+  <p class="menu-footer">Прототип · Three.js · Web Audio</p>
+</div>
+
+<!-- ===== НАСТРОЙКИ ===== -->
+<div id="settings-screen" class="screen">
+  <h2>⚙ НАСТРОЙКИ</h2>
+  <div class="settings-list">
+    <label>Чувствительность мыши: <input type="range" id="sens" min="0.5" max="3" step="0.1" value="1" oninput="updateSens()"></label>
+    <span id="sens-val">1.0</span>
+    <label>Громкость звуков: <input type="range" id="vol" min="0" max="1" step="0.05" value="0.5" oninput="updateVol()"></label>
+    <span id="vol-val">50%</span>
+    <label>Громкость музыки: <input type="range" id="music-vol" min="0" max="1" step="0.05" value="0.3" oninput="updateMusicVol()"></label>
+    <span id="music-vol-val">30%</span>
+    <label>Показывать FPS: <input type="checkbox" id="show-fps" checked></label>
+    <label>Инвертировать мышь: <input type="checkbox" id="invert-mouse"></label>
+  </div>
+  <button class="menu-btn" onclick="showScreen('main-menu')">← НАЗАД</button>
+</div>
+
+<!-- ===== УПРАВЛЕНИЕ ===== -->
+<div id="controls-screen" class="screen">
+  <h2>🎮 УПРАВЛЕНИЕ</h2>
+  <table class="controls-table">
+    <tr><td><b>W A S D</b></td><td>Движение</td></tr>
+    <tr><td><b>Мышь</b></td><td>Обзор</td></tr>
+    <tr><td><b>Shift</b></td><td>Бег (тратит стамину)</td></tr>
+    <tr><td><b>Space</b></td><td>Прыжок</td></tr>
+    <tr><td><b>ЛКМ</b></td><td>Удар / атака</td></tr>
+    <tr><td><b>ПКМ</b></td><td>Использовать предмет из хотбара</td></tr>
+    <tr><td><b>Колесо мыши</b></td><td>Переключить слот хотбара</td></tr>
+    <tr><td><b>1–9</b></td><td>Быстрый выбор слота хотбара</td></tr>
+    <tr><td><b>E</b></td><td>Подобрать / войти в дом / верстак / сесть в машину</td></tr>
+    <tr><td><b>F</b></td><td>Выйти из машины</td></tr>
+    <tr><td><b>I</b></td><td>Инвентарь</td></tr>
+    <tr><td><b>Esc</b></td><td>Пауза</td></tr>
+  </table>
+  <button class="menu-btn" onclick="showScreen('main-menu')">← НАЗАД</button>
+</div>
+
+<!-- ===== ИГРОВОЙ HUD ===== -->
+<div id="game-ui" style="display:none;">
+  <div class="stat-bar hp">
+    <span class="stat-label">❤</span>
+    <div class="stat-track"><div class="stat-fill" id="hp-fill"></div></div>
+    <span class="stat-text" id="hp-text">100</span>
+  </div>
+  <div class="stat-bar stamina">
+    <span class="stat-label">⚡</span>
+    <div class="stat-track"><div class="stat-fill" id="stamina-fill"></div></div>
+    <span class="stat-text" id="stamina-text">100</span>
+  </div>
+  <div class="stat-bar water">
+    <span class="stat-label">💧</span>
+    <div class="stat-track"><div class="stat-fill" id="water-fill"></div></div>
+    <span class="stat-text" id="water-text">12</span>
+  </div>
+  <div class="stat-bar car" id="car-hud" style="display:none;">
+    <span class="stat-label">🚗</span>
+    <div class="stat-track"><div class="stat-fill" id="car-fill"></div></div>
+    <span class="stat-text" id="car-text">100</span>
+  </div>
+  <div id="hint">WASD — ходить · Shift — бег · ЛКМ — удар · ПКМ — использовать · E — подобрать · I — инвентарь</div>
+  <div id="fps-counter">FPS: --</div>
+  <div id="minimap"><canvas id="minimap-canvas" width="160" height="160"></canvas></div>
+  <div id="inv-hint">🎒 <span id="inv-list">пусто</span></div>
+</div>
+
+<div id="crosshair" style="display:none;"></div>
+<div id="damage-flash"></div>
+
+<!-- ===== ХОТБАР ===== -->
+<div id="hotbar" style="display:none;">
+  <div class="hotbar-slot" data-slot="0"></div>
+  <div class="hotbar-slot" data-slot="1"></div>
+  <div class="hotbar-slot" data-slot="2"></div>
+  <div class="hotbar-slot" data-slot="3"></div>
+  <div class="hotbar-slot" data-slot="4"></div>
+  <div class="hotbar-slot" data-slot="5"></div>
+  <div class="hotbar-slot" data-slot="6"></div>
+  <div class="hotbar-slot" data-slot="7"></div>
+  <div class="hotbar-slot" data-slot="8"></div>
+</div>
+
+<!-- ===== ИНВЕНТАРЬ ===== -->
+<div id="inventory-screen" class="overlay">
+  <div class="inv-box">
+    <h3>🎒 Инвентарь</h3>
+    <div id="inv-grid" class="inv-grid"></div>
+    <div id="armor-slots" class="armor-slots">
+      <div class="armor-slot" data-armor="helmet" title="Шлем">🪖</div>
+      <div class="armor-slot" data-armor="chest" title="Броня">🦺</div>
+      <div class="armor-slot" data-armor="legs" title="Штаны">👖</div>
+      <div class="armor-slot" data-armor="boots" title="Ботинки">🥾</div>
+    </div>
+    <button class="menu-btn" onclick="toggleInventory()">Закрыть (I)</button>
+  </div>
+</div>
+
+<!-- ===== КРАФТ 3×3 ===== -->
+<div id="craft-screen" class="overlay">
+  <div class="inv-box">
+    <h3>🔨 Верстак</h3>
+    <div class="craft-wrap">
+      <div class="craft-grid" id="craft-grid">
+        <div class="craft-cell" data-cell="0"></div>
+        <div class="craft-cell" data-cell="1"></div>
+        <div class="craft-cell" data-cell="2"></div>
+        <div class="craft-cell" data-cell="3"></div>
+        <div class="craft-cell" data-cell="4"></div>
+        <div class="craft-cell" data-cell="5"></div>
+        <div class="craft-cell" data-cell="6"></div>
+        <div class="craft-cell" data-cell="7"></div>
+        <div class="craft-cell" data-cell="8"></div>
+      </div>
+      <div class="craft-arrow">→</div>
+      <div class="craft-result" id="craft-result"></div>
+    </div>
+    <div class="craft-inv" id="craft-inv"></div>
+    <button class="menu-btn" onclick="closeCraft()">Закрыть</button>
+  </div>
+</div>
+
+<!-- ===== ГАРАЖ (список машин) ===== -->
+<div id="garage-screen" class="overlay">
+  <div class="inv-box">
+    <h3>🏠 Гараж</h3>
+    <p style="color:#aaa;font-size:.85rem;margin-bottom:16px;">Выбери машину. Управление: WASD — езда, Shift — ускорение, F — выйти.</p>
+    <div id="garage-list" class="garage-list"></div>
+    <button class="menu-btn" onclick="closeGarage()">Закрыть</button>
+  </div>
+</div>
+
+<!-- ===== ПАУЗА ===== -->
+<div id="pause-screen" class="overlay">
+  <div class="pause-box">
+    <h2>ПАУЗА</h2>
+    <button class="menu-btn primary" onclick="resumeGame()">▶ Продолжить</button>
+    <button class="menu-btn" onclick="saveGame()">💾 Сохранить</button>
+    <button class="menu-btn" onclick="backToMenu()">🏠 В главное меню</button>
+  </div>
+</div>
+
+<!-- ===== СМЕРТЬ ===== -->
+<div id="death-screen" class="overlay">
+  <div class="death-box">
+    <h1>ТЫ УМЕР</h1>
+    <p>Город победил. Попробуй снова.</p>
+    <button class="menu-btn primary" onclick="location.reload()">Начать заново</button>
+  </div>
+</div>
+<!-- ===== КАТ-СЦЕНА (3D + текст) ===== -->
+<div id="cutscene" class="cutscene">
+  <div class="cutscene-bars">
+    <div class="cutscene-bar top"></div>
+    <div class="cutscene-bar bottom"></div>
+  </div>
+  <div class="cutscene-text" id="cutscene-text"></div>
+  <div class="cutscene-hint">
+    <span>J — далее</span>
+    <span>H — пропустить</span>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="cutscene.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

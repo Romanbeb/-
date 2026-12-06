@@ -2,14 +2,11 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Пятерочка: Пробуждение</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-<!-- ===== АУДИО (фоновые треки, синтез через Web Audio — файлы не нужны) ===== -->
-<!-- Ничего не подключаем, музыка генерируется в JS -->
 
 <!-- ===== ГЛАВНОЕ МЕНЮ ===== -->
 <div id="main-menu" class="screen show">
@@ -88,6 +85,22 @@
   <div id="inv-hint">🎒 <span id="inv-list">пусто</span></div>
 </div>
 
+<!-- ===== ПОЛОСКА ЗДОРОВЬЯ БОССА ===== -->
+<div id="boss-hud" style="display: none;">
+  <div class="boss-name">БОСС-УЧЁНЫЙ</div>
+  <div class="boss-bar-bg">
+    <div class="boss-bar-fill" id="boss-fill"></div>
+  </div>
+</div>
+
+<!-- ===== ШАБЛОН ПОЛОСКИ ЗДОРОВЬЯ ЗОМБИ ===== -->
+<!-- JS будет клонировать этот блок и двигать его над зомби -->
+<div id="zombie-hp-template" class="zombie-hp-container" style="display: none;">
+  <div class="zombie-hp-bg">
+    <div class="zombie-hp-fill"></div>
+  </div>
+</div>
+
 <div id="crosshair" style="display:none;"></div>
 <div id="damage-flash"></div>
 
@@ -143,7 +156,7 @@
   </div>
 </div>
 
-<!-- ===== ГАРАЖ (список машин) ===== -->
+<!-- ===== ГАРАЖ ===== -->
 <div id="garage-screen" class="overlay">
   <div class="inv-box">
     <h3>🏠 Гараж</h3>
@@ -171,7 +184,8 @@
     <button class="menu-btn primary" onclick="location.reload()">Начать заново</button>
   </div>
 </div>
-<!-- ===== КАТ-СЦЕНА (3D + текст) ===== -->
+
+<!-- ===== КАТ-СЦЕНА ===== -->
 <div id="cutscene" class="cutscene">
   <div class="cutscene-bars">
     <div class="cutscene-bar top"></div>
@@ -183,7 +197,10 @@
     <span>H — пропустить</span>
   </div>
 </div>
+
+<!-- ===== ПОДКЛЮЧЕНИЕ СКРИПТОВ ===== -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- Если ты делал отдельный файл cutscene.js, оставь его. Если нет - удали эту строку -->
 <script src="cutscene.js"></script>
 <script src="game.js"></script>
 </body>
